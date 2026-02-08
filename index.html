@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <base target="_top">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <style>
+      /* [디자인 복원] 초기 스타일 그대로 유지 */
+      body { 
+        font-family: 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif; 
+        padding: 20px; 
+        margin: 0; 
+        background-color: #ffffff; 
+        color: #333; 
+        line-height: 1.5;
+      }
+      .container { max-width: 600px; margin: 0 auto; }
+
+      /* 안내 박스 스타일 */
+      .intro-box {
+        background-color: #f9f9f9;
+        padding: 25px 20px;
+        border-radius: 12px;
+        text-align: center;
+        margin-bottom: 25px;
+        border: 1px solid #eee;
+      }
+      .intro-title {
+        font-size: 1.5rem;
+        font-weight: 800;
+        margin-bottom: 10px;
+        color: #2c3e50;
+      }
+      .intro-period {
+        display: inline-block;
+        font-size: 1.05rem;
+        font-weight: bold;
+        color: #1565C0;
+        background-color: #E3F2FD;
+        padding: 6px 15px;
+        border-radius: 20px;
+        margin-bottom: 15px;
+      }
+      .guide-area {
+        text-align: left;
+        background-color: #fff;
+        padding: 15px;
+        border-radius: 8px;
+        border: 1px solid #eee;
+        font-size: 0.9rem;
+        color: #555;
+      }
+      .guide-badge {
+        font-weight: bold; padding: 2px 6px; border-radius: 4px; color: #fff; margin-right: 5px; font-size: 0.8rem;
+      }
+      .badge-new { background-color: #5da55d; }
+      .badge-edit { background-color: #FF9800; }
+
+      /* 입력창 스타일 */
+      .input-group { display: flex; flex-direction: column; gap: 10px; margin-bottom: 20px; }
+      input, select { 
+        padding: 14px; 
+        border: 1px solid #ddd; 
+        border-radius: 8px; 
+        font-size: 16px; 
+        width: 100%; 
+        box-sizing: border-box; 
+        outline: none;
+      }
+      
+      /* 버튼 스타일 (균형 맞춤) */
+      button {
+        width: 100%;
+        padding: 15px;
+        font-size: 1.1rem;
+        font-weight: bold;
+        border: none;
+        border-radius: 8px;
+        cursor: pointer;
+        box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        transition: background-color 0.2s;
+      }
+      .search-btn { background-color: #5da55d; color: white; }
+      .search-btn:active { background-color: #4c8c4c; }
+
+      .save-btn { 
+        background-color: #757575; /* 기본: 회색 */
+        color: white; 
+        margin-top: 20px;
+      }
+      .save-btn.changed { 
+        background-color: #FF5722; /* 변경시: 주황색 */
+        box-shadow: 0 0 8px rgba(255, 87, 34, 0.5);
+      }
+
+      /* 사용자 정보 표시 (로그인 후) */
+      .user-info-display {
+        display: none;
+        text-align: center;
+        font-size: 1.2rem;
+        font-weight: 800;
+        color: #1565C0;
+        margin-bottom: 15px;
+        padding: 12px;
+        background-color: #E3F2FD;
+        border-radius: 8px;
+      }
+
+      /* 로딩 */
+      .loading { text-align: center; display: none; color: #666; padding: 20px; }
+
+      /* 테이블 스타일 */
+      .table-wrapper {
+        width: 100%;
+        overflow-x: auto; 
+        -webkit-overflow-scrolling: touch;
+        border: 1px solid #ccc;
+        background-color: #fff;
+        border-radius: 4px;
+      }
+      .schedule-table {
+        width: 100%;
+        border-collapse: collapse;
+        text-align: center;
+        font-size: 13px;
+        white-space: nowrap;
+      }
+      .schedule-table th, .schedule-table td {
+        border: 1px solid #bbb;
+        padding: 8px 4px;
+        vertical-align: middle;
+      }
+      .schedule-table th {
+        background-color: #f1f1f1;
+        font-weight: bold;
+        color: #333;
+      }
+      .date-col { width: 50px; background-color: #fafafa; font-weight: bold; line-height: 1.2; }
+      .sat { color: blue; } .sun { color: red; }
+      
+      input[type="checkbox"] { width: 20px; height: 20px; margin: 0; vertical-align: middle; cursor: pointer; }
+      #schedule-form { display: none; }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      
+      <div id="introContainer" class="intro-box">
+        <div class="intro-title">삼방사 주간 입소 신청</div>
+        <div id="periodLabel" class="intro-period">기간 로딩중...</div>
+        <div class="guide-area">
+          <div style="margin-bottom:8px;"><span class="guide-badge badge-new">신청</span> 이름/소속 입력 ➔ <b>조회/신청</b> ➔ 체크 ➔ <b>저장</b></div>
+          <div><span class="guide-badge badge-edit">수정</span> 동일하게 조회 후 수정하고 저장</div>
+        </div>
+      </div>
+
+      <div id="userInfoDisplay" class="user-info-display"></div>
+
+      <div id="inputArea" class="input-group">
+        <input type="text" id="userName" placeholder="이름을 입력하세요." required>
+        <select id="userAffiliation">
+          <option value="" disabled selected>소속을 선택하세요</option>
+        </select>
+        <button class="search-btn" onclick="searchData()">조회 / 신청</button>
+      </div>
+      
+      <div id="loading" class="loading">데이터를 불러오는 중입니다...</div>
+
+      <form id="reservationForm" onsubmit="handleSave(event)">
+        <div id="schedule-form">
+          <input type="hidden" id="hiddenKey">
+          <input type="hidden" id="hiddenName">
+          <input type="hidden" id="hiddenAffil">
+          
+          <div class="table-wrapper">
+            <table class="schedule-table" id="scheduleTable"></table>
+          </div>
+
+          <button type="submit" class="save-btn">닫기 (변경 없음)</button>
+        </div>
+      </form>
+    </div>
+
+    <script>
+      var initialFormState = "";
+
+      window.onload = function() {
+        // 소속 리스트
+        google.script.run.withSuccessHandler(function(list) {
+          var select = document.getElementById('userAffiliation');
+          list.forEach(function(item) {
+            var option = document.createElement('option');
+            option.value = item;
+            option.text = item;
+            select.add(option);
+          });
+        }).getAffiliationList();
+
+        // 날짜 라벨
+        google.script.run.withSuccessHandler(function(dateStr) {
+          document.getElementById('periodLabel').innerText = "📅 " + dateStr;
+        }).getCurrentWeekLabel();
+      };
+
+      function searchData() {
+        var name = document.getElementById('userName').value.trim();
+        var aff = document.getElementById('userAffiliation').value;
+
+        if (!name || !aff) {
+          alert("이름과 소속을 모두 입력해주세요.");
+          return;
+        }
+
+        document.getElementById('loading').style.display = 'block';
+        document.getElementById('introContainer').style.display = 'none';
+        document.getElementById('inputArea').style.display = 'none';
+        
+        google.script.run
+          .withSuccessHandler(renderTable)
+          .withFailureHandler(function(e) {
+             alert("오류: " + e);
+             resetToHome();
+          })
+          .searchUserData(name, aff);
+      }
+
+      function renderTable(jsonString) {
+        try {
+          // [핵심] JSON 문자열 파싱 (안전장치)
+          var result = JSON.parse(jsonString);
+
+          if (!result || !result.success) {
+            throw new Error(result.message || "데이터 로딩 실패");
+          }
+
+          document.getElementById('loading').style.display = 'none';
+          
+          // 사용자 정보 표시
+          var userInfoDiv = document.getElementById('userInfoDisplay');
+          userInfoDiv.innerText = result.name + " (" + result.affiliation + ")";
+          userInfoDiv.style.display = 'block';
+
+          document.getElementById('schedule-form').style.display = 'block';
+          
+          document.getElementById('hiddenKey').value = result.key;
+          document.getElementById('hiddenName').value = result.name;
+          document.getElementById('hiddenAffil').value = result.affiliation;
+
+          var table = document.getElementById('scheduleTable');
+          table.innerHTML = ''; 
+
+          // 헤더
+          var options = [
+            { v:"아침공양", l:"아침<br>공양" },
+            { v:"점심공양", l:"점심<br>공양" },
+            { v:"저녁공양", l:"저녁<br>공양" },
+            { v:"숙박", l:"숙박" },
+            { v:"공양안함", l:"공양<br>안함" }
+          ];
+
+          var thead = document.createElement('thead');
+          var tr = document.createElement('tr');
+          tr.appendChild(document.createElement('th')); // 날짜 컬럼
+          
+          for(var k=0; k<options.length; k++) {
+            var th = document.createElement('th');
+            th.innerHTML = options[k].l;
+            tr.appendChild(th);
+          }
+          thead.appendChild(tr);
+          table.appendChild(thead);
+
+          // 바디
+          var tbody = document.createElement('tbody');
+
+          for(var i=0; i<result.dates.length; i++) {
+            var dayInfo = result.dates[i];
+            var tr = document.createElement('tr');
+            
+            // 날짜 셀
+            var tdDate = document.createElement('td');
+            tdDate.className = 'date-col';
+            var colorClass = (dayInfo.label === '토') ? 'sat' : (dayInfo.label === '일' ? 'sun' : '');
+            tdDate.innerHTML = '<span class="' + colorClass + '">' + dayInfo.label + '</span><br>' +
+                               '<span style="font-size:0.9em; font-weight:normal;">' + dayInfo.dateStr + '</span>';
+            tr.appendChild(tdDate);
+
+            // 체크박스 셀
+            var savedOpts = (result.reservations && result.reservations[i]) ? result.reservations[i] : [];
+
+            for(var m=0; m<options.length; m++) {
+              var td = document.createElement('td');
+              var isChecked = (savedOpts.indexOf(options[m].v) !== -1) ? 'checked' : '';
+              
+              td.innerHTML = '<input type="checkbox" name="day_' + i + '" value="' + options[m].v + '" ' + isChecked + ' onclick="handleExclusive(this, ' + i + ')">';
+              tr.appendChild(td);
+            }
+            tbody.appendChild(tr);
+          }
+          table.appendChild(tbody);
+
+          // 초기 상태 저장
+          initialFormState = getFormDataString();
+          updateButtonState(false);
+
+        } catch (e) {
+          alert("화면 생성 오류: " + e.message);
+          resetToHome();
+        }
+      }
+
+      function getFormDataString() {
+        var str = "";
+        for(var i=0; i<7; i++) {
+          var chks = document.getElementsByName('day_' + i);
+          for(var j=0; j<chks.length; j++) { if(chks[j].checked) str += chks[j].value + ","; }
+          str += "|";
+        }
+        return str;
+      }
+
+      function checkChanges() {
+        var isChanged = (getFormDataString() !== initialFormState);
+        updateButtonState(isChanged);
+      }
+
+      function updateButtonState(isChanged) {
+        var btn = document.querySelector('.save-btn');
+        if (isChanged) {
+          btn.classList.add('changed');
+          btn.innerText = "변경내용 저장";
+        } else {
+          btn.classList.remove('changed');
+          btn.innerText = "닫기 (변경 없음)";
+        }
+      }
+
+      function handleExclusive(chk, idx) {
+        var chks = document.getElementsByName('day_' + idx);
+        if (chk.value === "공양안함" && chk.checked) {
+          for (var i=0; i<chks.length; i++) { if (chks[i] !== chk) chks[i].checked = false; }
+        } else if (chk.checked) {
+          for (var i=0; i<chks.length; i++) { if (chks[i].value === "공양안함") chks[i].checked = false; }
+        }
+        checkChanges();
+      }
+
+      function handleSave(e) {
+        e.preventDefault();
+        
+        if (getFormDataString() === initialFormState) {
+          resetToHome();
+          return;
+        }
+
+        var btn = document.querySelector('.save-btn');
+        btn.innerText = "저장 중...";
+        btn.disabled = true;
+        btn.style.backgroundColor = "#ccc";
+
+        var formData = {
+          key: document.getElementById('hiddenKey').value,
+          name: document.getElementById('hiddenName').value,
+          affiliation: document.getElementById('hiddenAffil').value
+        };
+
+        for(var i=0; i<7; i++) {
+          var chks = document.getElementsByName('day_' + i);
+          var sel = [];
+          for(var j=0; j<chks.length; j++) { if(chks[j].checked) sel.push(chks[j].value); }
+          formData['day_' + i] = sel;
+        }
+
+        google.script.run.withSuccessHandler(function(msg) {
+          google.script.run.generateAllReports(true);
+          alert(msg);
+          resetToHome();
+        }).saveReservation(formData);
+      }
+
+      function resetToHome() {
+        document.getElementById('loading').style.display = 'none';
+        document.getElementById('schedule-form').style.display = 'none';
+        document.getElementById('userInfoDisplay').style.display = 'none';
+        
+        document.getElementById('introContainer').style.display = 'block';
+        document.getElementById('inputArea').style.display = 'flex';
+        
+        document.getElementById('userName').value = '';
+        document.getElementById('userAffiliation').value = ""; 
+        
+        var btn = document.querySelector('.save-btn');
+        if(btn) {
+          btn.classList.remove('changed');
+          btn.innerText = "닫기 (변경 없음)";
+          btn.disabled = false;
+          btn.style.backgroundColor = "#757575";
+        }
+      }
+    </script>
+  </body>
+</html>
